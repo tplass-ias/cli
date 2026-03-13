@@ -43,31 +43,30 @@ terminal, you'll be shown a profile picker. In a non-interactive
 environment (e.g. CI/CD), omitting --profile is an error.
 
 1. If you specify --profile, the command logs out of that profile. In an
-   interactive terminal you'll be asked to confirm unless --force is set.
+   interactive terminal you'll be asked to confirm unless --yes is set.
 
 2. If you omit --profile in an interactive terminal, you'll be shown
    an interactive picker listing all profiles from your configuration file.
    You can search by profile name, host, or account ID. After selecting a
-   profile, you'll be asked to confirm unless --force is specified.
+   profile, you'll be asked to confirm unless --yes is specified.
 
 3. If you omit --profile in a non-interactive environment (e.g. CI/CD pipeline),
    the command will fail with an error asking you to specify --profile.
 
-4. Use --force to skip the confirmation prompt. This is required when
+4. Use --yes to skip the confirmation prompt. This is required when
    running in non-interactive environments.
 
 5. Use --delete to also remove the selected profile from ~/.databrickscfg.`,
 	}
 
-	var force bool
-	var profileName string
 	var deleteProfile bool
-	cmd.Flags().BoolVar(&force, "force", false, "Skip confirmation prompt")
-	cmd.Flags().StringVar(&profileName, "profile", "", "The profile to log out of")
 	cmd.Flags().BoolVar(&deleteProfile, "delete", false, "Delete the profile from the config file")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		ctx := cmd.Context()
+
+		profileName := cmd.Flag("profile").Value.String()
+		yes, _ := cmd.Flags().GetBool("yes")
 
 		if profileName == "" {
 			if !cmdio.IsPromptSupported(ctx) {
@@ -98,7 +97,7 @@ environment (e.g. CI/CD), omitting --profile is an error.
 
 		return runLogout(ctx, logoutArgs{
 			profileName:    profileName,
-			force:          force,
+			yes:            yes,
 			deleteProfile:  deleteProfile,
 			profiler:       profile.DefaultProfiler,
 			tokenCache:     tokenCache,
@@ -111,7 +110,7 @@ environment (e.g. CI/CD), omitting --profile is an error.
 
 type logoutArgs struct {
 	profileName    string
-	force          bool
+	yes            bool
 	deleteProfile  bool
 	profiler       profile.Profiler
 	tokenCache     cache.TokenCache
@@ -124,9 +123,9 @@ func runLogout(ctx context.Context, args logoutArgs) error {
 		return err
 	}
 
-	if !args.force {
+	if !args.yes {
 		if !cmdio.IsPromptSupported(ctx) {
-			return errors.New("please specify --force to skip confirmation in non-interactive mode")
+			return errors.New("please specify --yes to skip confirmation in non-interactive mode")
 		}
 
 		configPath, err := args.profiler.GetPath(ctx)

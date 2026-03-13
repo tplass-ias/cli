@@ -78,7 +78,7 @@ func TestLogout(t *testing.T) {
 		hostBasedKey  string
 		isSharedKey   bool
 		isNonU2M      bool // true for profiles that are not created by login (PAT, M2M, etc.)
-		force         bool
+		yes           bool
 		deleteProfile bool
 		wantErr       string
 	}{
@@ -87,39 +87,39 @@ func TestLogout(t *testing.T) {
 			profileName:  "my-workspace",
 			hostBasedKey: "https://my-workspace.cloud.databricks.com",
 			isSharedKey:  true,
-			force:        true,
+			yes:          true,
 		},
 		{
 			name:         "existing workspace profile with unique host",
 			profileName:  "my-unique-workspace",
 			hostBasedKey: "https://my-unique-workspace.cloud.databricks.com",
 			isSharedKey:  false,
-			force:        true,
+			yes:          true,
 		},
 		{
 			name:         "existing account profile",
 			profileName:  "my-account",
 			hostBasedKey: "https://accounts.cloud.databricks.com/oidc/accounts/abc123",
 			isSharedKey:  false,
-			force:        true,
+			yes:          true,
 		},
 		{
 			name:         "existing unified profile",
 			profileName:  "my-unified",
 			hostBasedKey: "https://unified.cloud.databricks.com/oidc/accounts/def456",
 			isSharedKey:  false,
-			force:        true,
+			yes:          true,
 		},
 		{
-			name:        "existing workspace profile without force in non-interactive mode",
+			name:        "existing workspace profile without yes in non-interactive mode",
 			profileName: "my-workspace",
-			force:       false,
-			wantErr:     "please specify --force to skip confirmation in non-interactive mode",
+			yes:         false,
+			wantErr:     "please specify --yes to skip confirmation in non-interactive mode",
 		},
 		{
 			name:        "non-existing workspace profile",
 			profileName: "nonexistent",
-			force:       false,
+			yes:         false,
 			wantErr:     `profile "nonexistent" not found`,
 		},
 		{
@@ -127,7 +127,7 @@ func TestLogout(t *testing.T) {
 			profileName:   "my-workspace",
 			hostBasedKey:  "https://my-workspace.cloud.databricks.com",
 			isSharedKey:   true,
-			force:         true,
+			yes:           true,
 			deleteProfile: true,
 		},
 		{
@@ -135,7 +135,7 @@ func TestLogout(t *testing.T) {
 			profileName:   "my-unique-workspace",
 			hostBasedKey:  "https://my-unique-workspace.cloud.databricks.com",
 			isSharedKey:   false,
-			force:         true,
+			yes:           true,
 			deleteProfile: true,
 		},
 		{
@@ -143,7 +143,7 @@ func TestLogout(t *testing.T) {
 			profileName:   "my-account",
 			hostBasedKey:  "https://accounts.cloud.databricks.com/oidc/accounts/abc123",
 			isSharedKey:   false,
-			force:         true,
+			yes:           true,
 			deleteProfile: true,
 		},
 		{
@@ -151,7 +151,7 @@ func TestLogout(t *testing.T) {
 			profileName:   "my-unified",
 			hostBasedKey:  "https://unified.cloud.databricks.com/oidc/accounts/def456",
 			isSharedKey:   false,
-			force:         true,
+			yes:           true,
 			deleteProfile: true,
 		},
 		{
@@ -159,7 +159,7 @@ func TestLogout(t *testing.T) {
 			profileName:   "my-m2m",
 			hostBasedKey:  "https://my-m2m.cloud.databricks.com",
 			isNonU2M:      true,
-			force:         true,
+			yes:           true,
 			deleteProfile: false,
 		},
 	}
@@ -176,7 +176,7 @@ func TestLogout(t *testing.T) {
 
 			err := runLogout(ctx, logoutArgs{
 				profileName:    tc.profileName,
-				force:          tc.force,
+				yes:            tc.yes,
 				deleteProfile:  tc.deleteProfile,
 				profiler:       profile.DefaultProfiler,
 				tokenCache:     tokenCache,
@@ -225,7 +225,7 @@ func TestLogoutNoTokens(t *testing.T) {
 
 	err := runLogout(ctx, logoutArgs{
 		profileName:    "my-workspace",
-		force:          true,
+		yes:            true,
 		profiler:       profile.DefaultProfiler,
 		tokenCache:     tokenCache,
 		configFilePath: configPath,
@@ -249,7 +249,7 @@ func TestLogoutNoTokensWithDelete(t *testing.T) {
 
 	err := runLogout(ctx, logoutArgs{
 		profileName:    "my-workspace",
-		force:          true,
+		yes:            true,
 		deleteProfile:  true,
 		profiler:       profile.DefaultProfiler,
 		tokenCache:     tokenCache,
@@ -304,7 +304,7 @@ default_profile = my-workspace
 
 			err := runLogout(ctx, logoutArgs{
 				profileName:    tc.profileName,
-				force:          true,
+				yes:            true,
 				deleteProfile:  true,
 				profiler:       profile.DefaultProfiler,
 				tokenCache:     tokenCache,
