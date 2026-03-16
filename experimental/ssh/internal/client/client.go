@@ -682,7 +682,6 @@ func ensureSSHServerIsRunning(ctx context.Context, client *databricks.WorkspaceC
 
 		sp := cmdio.NewSpinner(ctx, cmdio.WithElapsedTime())
 		defer sp.Close()
-		sp.TrackElapsedTime()
 		sp.Update("Waiting for the SSH server to start...")
 		maxRetries := 30
 		for retries := range maxRetries {

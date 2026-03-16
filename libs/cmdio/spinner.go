@@ -21,9 +21,8 @@ type spinnerModel struct {
 
 // Message types for spinner updates.
 type (
-	suffixMsg      string
-	quitMsg        struct{}
-	elapsedTimeMsg struct{ startTime time.Time }
+	suffixMsg string
+	quitMsg   struct{}
 )
 
 // SpinnerOption configures spinner behavior.
@@ -63,10 +62,6 @@ func (m spinnerModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case suffixMsg:
 		m.suffix = string(msg)
-		return m, nil
-
-	case elapsedTimeMsg:
-		m.startTime = msg.startTime
 		return m, nil
 
 	case quitMsg:
@@ -112,13 +107,6 @@ type spinner struct {
 	ctx  context.Context
 	once sync.Once
 	done chan struct{} // Closed when tea.Program finishes
-}
-
-// TrackElapsedTime enables an elapsed time display (MM:SS) next to the spinner message.
-func (sp *spinner) TrackElapsedTime() {
-	if sp.p != nil {
-		sp.p.Send(elapsedTimeMsg{startTime: time.Now()})
-	}
 }
 
 // Update sends a status message to the spinner.
