@@ -184,43 +184,6 @@ func TestCheckCurrentProfileFlagOverridesEnv(t *testing.T) {
 	assert.Equal(t, "from-flag", result.Message)
 }
 
-func TestResolveConfigUsesConfiguredDefaultProfile(t *testing.T) {
-	clearConfigEnv(t)
-
-	configFile := filepath.Join(t.TempDir(), ".databrickscfg")
-	err := os.WriteFile(configFile, []byte("[__settings__]\ndefault_profile = my-ws\n\n[my-ws]\nhost = https://my-ws.cloud.databricks.com\ntoken = my-token\n"), 0o600)
-	require.NoError(t, err)
-
-	ctx := cmdio.MockDiscard(t.Context())
-	ctx = env.Set(ctx, "DATABRICKS_CONFIG_FILE", configFile)
-	cmd := newTestCmd(ctx)
-
-	cfg, resolveErr := resolveConfig(cmd)
-	require.NoError(t, resolveErr)
-	assert.Equal(t, "my-ws", cfg.Profile)
-	assert.Equal(t, "https://my-ws.cloud.databricks.com", cfg.Host)
-}
-
-func TestResolveConfigDefaultProfileIgnoredWhenFlagSet(t *testing.T) {
-	clearConfigEnv(t)
-
-	configFile := filepath.Join(t.TempDir(), ".databrickscfg")
-	err := os.WriteFile(configFile, []byte("[__settings__]\ndefault_profile = my-ws\n\n[my-ws]\nhost = https://my-ws.cloud.databricks.com\ntoken = ws-token\n\n[other]\nhost = https://other.cloud.databricks.com\ntoken = other-token\n"), 0o600)
-	require.NoError(t, err)
-
-	ctx := cmdio.MockDiscard(t.Context())
-	ctx = env.Set(ctx, "DATABRICKS_CONFIG_FILE", configFile)
-	cmd := newTestCmd(ctx)
-	err = cmd.Flag("profile").Value.Set("other")
-	require.NoError(t, err)
-	cmd.Flag("profile").Changed = true
-
-	cfg, resolveErr := resolveConfig(cmd)
-	require.NoError(t, resolveErr)
-	assert.Equal(t, "other", cfg.Profile)
-	assert.Equal(t, "https://other.cloud.databricks.com", cfg.Host)
-}
-
 func TestCheckAuthSuccess(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

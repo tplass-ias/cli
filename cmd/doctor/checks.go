@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/databricks/cli/internal/build"
-	"github.com/databricks/cli/libs/databrickscfg"
 	"github.com/databricks/cli/libs/databrickscfg/profile"
 	"github.com/databricks/cli/libs/env"
 	"github.com/databricks/cli/libs/log"
@@ -154,18 +153,6 @@ func resolveConfig(cmd *cobra.Command) (*config.Config, error) {
 	profileFlag := cmd.Flag("profile")
 	if profileFlag != nil && profileFlag.Changed {
 		cfg.Profile = profileFlag.Value.String()
-	}
-
-	// Apply the configured default profile when no explicit profile is set.
-	// This mirrors cmd/root/auth.go's resolveDefaultProfile.
-	if cfg.Profile == "" && env.Get(ctx, "DATABRICKS_CONFIG_PROFILE") == "" {
-		configFilePath := env.Get(ctx, "DATABRICKS_CONFIG_FILE")
-		resolvedProfile, err := databrickscfg.GetConfiguredDefaultProfile(ctx, configFilePath)
-		if err != nil {
-			log.Warnf(ctx, "Failed to load default profile: %v", err)
-		} else if resolvedProfile != "" {
-			cfg.Profile = resolvedProfile
-		}
 	}
 
 	return cfg, cfg.EnsureResolved()
