@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"path/filepath"
 	"time"
 
 	"github.com/databricks/cli/internal/build"
@@ -38,7 +37,7 @@ func runChecks(cmd *cobra.Command) []CheckResult {
 
 	results = append(results, checkCLIVersion())
 	results = append(results, checkConfigFile(cmd))
-	results = append(results, checkCurrentProfile(cmd))
+	results = append(results, checkCurrentProfile(cmd, cfg))
 
 	authResult, authCfg := checkAuth(cmd, cfg, err)
 	results = append(results, authResult)
@@ -105,7 +104,7 @@ func checkConfigFile(cmd *cobra.Command) CheckResult {
 	}
 }
 
-func checkCurrentProfile(cmd *cobra.Command) CheckResult {
+func checkCurrentProfile(cmd *cobra.Command, resolvedCfg *config.Config) CheckResult {
 	ctx := cmd.Context()
 
 	profileFlag := cmd.Flag("profile")
@@ -125,6 +124,15 @@ func checkCurrentProfile(cmd *cobra.Command) CheckResult {
 		}
 	}
 
+	// Check if the SDK resolved a profile (e.g. DEFAULT section in .databrickscfg).
+	if resolvedCfg != nil && resolvedCfg.Profile != "" {
+		return CheckResult{
+			Name:    "Current Profile",
+			Status:  statusInfo,
+			Message: resolvedCfg.Profile + " (resolved from config file)",
+		}
+	}
+
 	return CheckResult{
 		Name:    "Current Profile",
 		Status:  statusInfo,
@@ -138,8 +146,6 @@ func resolveConfig(cmd *cobra.Command) (*config.Config, error) {
 
 	if configFile := env.Get(ctx, "DATABRICKS_CONFIG_FILE"); configFile != "" {
 		cfg.ConfigFile = configFile
-	} else if home := env.Get(ctx, env.HomeEnvVar()); home != "" {
-		cfg.ConfigFile = filepath.Join(home, ".databrickscfg")
 	}
 
 	cfg.Loaders = []config.Loader{
@@ -158,7 +164,17 @@ func resolveConfig(cmd *cobra.Command) (*config.Config, error) {
 
 // isAccountLevelConfig returns true if the resolved config targets account-level APIs.
 func isAccountLevelConfig(cfg *config.Config) bool {
-	return cfg.AccountID != "" && cfg.Host != "" && cfg.HostType() == config.AccountHost
+	if cfg.AccountID == "" || cfg.Host == "" {
+		return false
+	}
+	switch cfg.HostType() {
+	case config.AccountHost:
+		return true
+	case config.UnifiedHost:
+		return true
+	default:
+		return false
+	}
 }
 
 // checkAuth uses the resolved config to authenticate.
@@ -203,7 +219,7 @@ func checkAuth(cmd *cobra.Command, cfg *config.Config, resolveErr error) (CheckR
 		authCfg = w.Config
 	}
 
-	req, err := http.NewRequestWithContext(ctx, "", "", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, authCfg.Host, nil)
 	if err != nil {
 		return CheckResult{
 			Name:    "Authentication",
@@ -240,7 +256,7 @@ func checkIdentity(cmd *cobra.Command, authCfg *config.Config) CheckResult {
 	defer cancel()
 
 	// Account-level configs don't support the /me endpoint for workspace identity.
-	if authCfg.HostType() == config.AccountHost {
+	if isAccountLevelConfig(authCfg) {
 		return CheckResult{
 			Name:    "Identity",
 			Status:  statusSkip,

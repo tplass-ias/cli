@@ -143,7 +143,7 @@ func TestCheckCurrentProfileDefault(t *testing.T) {
 	ctx := cmdio.MockDiscard(t.Context())
 	cmd := newTestCmd(ctx)
 
-	result := checkCurrentProfile(cmd)
+	result := checkCurrentProfile(cmd, nil)
 	assert.Equal(t, "Current Profile", result.Name)
 	assert.Equal(t, statusInfo, result.Status)
 	assert.Equal(t, "none (using environment or defaults)", result.Message)
@@ -156,7 +156,7 @@ func TestCheckCurrentProfileFromFlag(t *testing.T) {
 	require.NoError(t, err)
 	cmd.Flag("profile").Changed = true
 
-	result := checkCurrentProfile(cmd)
+	result := checkCurrentProfile(cmd, nil)
 	assert.Equal(t, "Current Profile", result.Name)
 	assert.Equal(t, statusInfo, result.Status)
 	assert.Equal(t, "staging", result.Message)
@@ -167,7 +167,7 @@ func TestCheckCurrentProfileFromEnv(t *testing.T) {
 	ctx = env.Set(ctx, "DATABRICKS_CONFIG_PROFILE", "from-env")
 	cmd := newTestCmd(ctx)
 
-	result := checkCurrentProfile(cmd)
+	result := checkCurrentProfile(cmd, nil)
 	assert.Equal(t, statusInfo, result.Status)
 	assert.Equal(t, "from-env (from DATABRICKS_CONFIG_PROFILE)", result.Message)
 }
@@ -180,7 +180,7 @@ func TestCheckCurrentProfileFlagOverridesEnv(t *testing.T) {
 	require.NoError(t, err)
 	cmd.Flag("profile").Changed = true
 
-	result := checkCurrentProfile(cmd)
+	result := checkCurrentProfile(cmd, nil)
 	assert.Equal(t, "from-flag", result.Message)
 }
 

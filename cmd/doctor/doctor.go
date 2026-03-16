@@ -15,7 +15,7 @@ import (
 // CheckResult holds the outcome of a single diagnostic check.
 type CheckResult struct {
 	Name    string `json:"name"`
-	Status  string `json:"status"` // "pass", "fail", "warn", "info"
+	Status  string `json:"status"` // "pass", "fail", "warn", "info", "skip"
 	Message string `json:"message"`
 	Detail  string `json:"detail,omitempty"`
 }
