@@ -11,7 +11,7 @@ host = https://dev.cloud.databricks.com
 auth_type = databricks-cli
 
 === Delete the DEFAULT profile
->>> [CLI] auth logout --profile DEFAULT --force --delete
+>>> [CLI] auth logout --profile DEFAULT --yes --delete
 Logged out of and deleted profile "DEFAULT".
 
 === Backup file should exist
