@@ -295,6 +295,20 @@ func TestResolveConfigUsesEnvVars(t *testing.T) {
 	assert.Equal(t, "env-token", cfg.Token)
 }
 
+func TestResolveConfigUsesContextEnvVars(t *testing.T) {
+	clearConfigEnv(t)
+
+	ctx := cmdio.MockDiscard(t.Context())
+	ctx = env.Set(ctx, "DATABRICKS_HOST", "https://ctx-env.example.com")
+	ctx = env.Set(ctx, "DATABRICKS_TOKEN", "ctx-token")
+	cmd := newTestCmd(ctx)
+
+	cfg, err := resolveConfig(cmd)
+	require.NoError(t, err)
+	assert.Equal(t, "https://ctx-env.example.com", cfg.Host)
+	assert.Equal(t, "ctx-token", cfg.Token)
+}
+
 func TestCheckIdentitySuccess(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/api/2.0/preview/scim/v2/Me" {
@@ -377,6 +391,16 @@ func TestIsAccountLevelConfig(t *testing.T) {
 				Experimental_IsUnifiedHost: true,
 			},
 			want: true,
+		},
+		{
+			name: "unified host with account and workspace ID is workspace-level",
+			cfg: &config.Config{
+				Host:                       "https://myhost.databricks.com",
+				AccountID:                  "test-account-123",
+				WorkspaceID:                "12345",
+				Experimental_IsUnifiedHost: true,
+			},
+			want: false,
 		},
 		{
 			name: "unified host without account ID is workspace",

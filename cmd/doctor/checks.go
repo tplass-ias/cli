@@ -143,10 +143,12 @@ func checkCurrentProfile(cmd *cobra.Command, resolvedCfg *config.Config) CheckRe
 
 func resolveConfig(cmd *cobra.Command) (*config.Config, error) {
 	ctx := cmd.Context()
-	cfg := &config.Config{}
-
-	if configFile := env.Get(ctx, "DATABRICKS_CONFIG_FILE"); configFile != "" {
-		cfg.ConfigFile = configFile
+	cfg := &config.Config{
+		Loaders: []config.Loader{
+			env.NewConfigLoader(ctx),
+			config.ConfigAttributes,
+			config.ConfigFile,
+		},
 	}
 
 	profileFlag := cmd.Flag("profile")
@@ -157,7 +159,8 @@ func resolveConfig(cmd *cobra.Command) (*config.Config, error) {
 	// Apply the configured default profile when no explicit profile is set.
 	// This mirrors cmd/root/auth.go's resolveDefaultProfile.
 	if cfg.Profile == "" && env.Get(ctx, "DATABRICKS_CONFIG_PROFILE") == "" {
-		resolvedProfile, err := databrickscfg.GetConfiguredDefaultProfile(ctx, cfg.ConfigFile)
+		configFilePath := env.Get(ctx, "DATABRICKS_CONFIG_FILE")
+		resolvedProfile, err := databrickscfg.GetConfiguredDefaultProfile(ctx, configFilePath)
 		if err != nil {
 			log.Warnf(ctx, "Failed to load default profile: %v", err)
 		} else if resolvedProfile != "" {
@@ -177,7 +180,8 @@ func isAccountLevelConfig(cfg *config.Config) bool {
 	case config.AccountHost:
 		return true
 	case config.UnifiedHost:
-		return true
+		// Unified host with both account_id and workspace_id is workspace-level.
+		return cfg.WorkspaceID == ""
 	default:
 		return false
 	}
