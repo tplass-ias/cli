@@ -281,20 +281,18 @@ func TestCheckAuthAccountLevel(t *testing.T) {
 	assert.NotNil(t, authCfg)
 }
 
-func TestResolveConfigUsesCommandContextEnv(t *testing.T) {
+func TestResolveConfigUsesEnvVars(t *testing.T) {
 	clearConfigEnv(t)
-	t.Setenv("DATABRICKS_HOST", "https://real.example.com")
-	t.Setenv("DATABRICKS_TOKEN", "real-token")
+	t.Setenv("DATABRICKS_HOST", "https://env.example.com")
+	t.Setenv("DATABRICKS_TOKEN", "env-token")
 
 	ctx := cmdio.MockDiscard(t.Context())
-	ctx = env.Set(ctx, "DATABRICKS_HOST", "https://context.example.com")
-	ctx = env.Set(ctx, "DATABRICKS_TOKEN", "context-token")
 	cmd := newTestCmd(ctx)
 
 	cfg, err := resolveConfig(cmd)
 	require.NoError(t, err)
-	assert.Equal(t, "https://context.example.com", cfg.Host)
-	assert.Equal(t, "context-token", cfg.Token)
+	assert.Equal(t, "https://env.example.com", cfg.Host)
+	assert.Equal(t, "env-token", cfg.Token)
 }
 
 func TestCheckIdentitySuccess(t *testing.T) {
@@ -512,9 +510,10 @@ func TestCheckNetworkConfigResolutionFailureNoHost(t *testing.T) {
 	err := os.WriteFile(configFile, []byte("[DEFAULT]\nhost = https://example.com\n"), 0o600)
 	require.NoError(t, err)
 
+	t.Setenv("DATABRICKS_CONFIG_FILE", configFile)
+	t.Setenv("DATABRICKS_CONFIG_PROFILE", "missing")
+
 	ctx := cmdio.MockDiscard(t.Context())
-	ctx = env.Set(ctx, "DATABRICKS_CONFIG_FILE", configFile)
-	ctx = env.Set(ctx, "DATABRICKS_CONFIG_PROFILE", "missing")
 	cmd := newTestCmd(ctx)
 
 	cfg, resolveErr := resolveConfig(cmd)

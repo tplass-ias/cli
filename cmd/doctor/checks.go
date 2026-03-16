@@ -149,12 +149,6 @@ func resolveConfig(cmd *cobra.Command) (*config.Config, error) {
 		cfg.ConfigFile = configFile
 	}
 
-	cfg.Loaders = []config.Loader{
-		env.NewConfigLoader(ctx),
-		config.ConfigAttributes,
-		config.ConfigFile,
-	}
-
 	profileFlag := cmd.Flag("profile")
 	if profileFlag != nil && profileFlag.Changed {
 		cfg.Profile = profileFlag.Value.String()
