@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"path/filepath"
 	"time"
 
 	"github.com/databricks/cli/internal/build"
@@ -92,7 +93,7 @@ func checkConfigFile(cmd *cobra.Command) CheckResult {
 		return CheckResult{
 			Name:    "Config File",
 			Status:  statusFail,
-			Message: "Cannot read " + path,
+			Message: "Cannot read " + filepath.ToSlash(path),
 			Detail:  err.Error(),
 		}
 	}
@@ -100,7 +101,7 @@ func checkConfigFile(cmd *cobra.Command) CheckResult {
 	return CheckResult{
 		Name:    "Config File",
 		Status:  statusPass,
-		Message: fmt.Sprintf("%s (%d profiles)", path, len(profiles)),
+		Message: fmt.Sprintf("%s (%d profiles)", filepath.ToSlash(path), len(profiles)),
 	}
 }
 
