@@ -1,6 +1,8 @@
 # NEXT CHANGELOG
 
-## Release v0.295.0
+## Release v0.296.0
+
+### Notable Changes
 
 ### CLI
 
